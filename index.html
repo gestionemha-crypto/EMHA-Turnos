@@ -9,6 +9,10 @@
 .rotation-toolbar button {
   height: 36px;
 }
+.rotation-reference input {
+  color-scheme: dark;
+  cursor: pointer;
+}
 .rotation-reference {
   position: relative;
 }
@@ -167,6 +171,12 @@ $('restore').onchange=async event=>{
 $('reset').onclick=()=>{
   if(confirm('¿Vaciar trabajadores, excepciones y configuración?'))void change(draft=>Object.assign(draft,clean(initial)),'vaciado de la programación',true);
 };
+const rotationDate = $('rotation');
+rotationDate.addEventListener('click', event => {
+  if (typeof rotationDate.showPicker !== 'function') return;
+  rotationDate.showPicker();
+  event.preventDefault();
+});
 function renderIndividual(){let sel=$('person'),old=sel.value,ws=db.workers.filter(active);sel.innerHTML=ws.map(w=>`<option value="${escape(w.id)}">${escape(w.name)}</option>`).join('');if(ws.some(w=>w.id===old))sel.value=old;let w=ws.find(w=>w.id===sel.value);if(!w){$('personTitle').textContent='Importa el maestro de personal para comenzar';$('personStats').textContent='';$('weekgrid').innerHTML='';return}let m=month(),n=days(),offset=mod(date(m+'-01').getDay()+6,7),html=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].map(x=>`<div class="weekday">${x}</div>`).join('')+'<div></div>'.repeat(offset),count=0;for(let i=1;i<=n;i++){let d=m+'-'+String(i).padStart(2,'0'),on=work(w,d),k=w.id+'|'+d,manual=Object.prototype.hasOwnProperty.call(db.overrides,k);if(on)count++;html+=`<button class="tile ${on?'t'+label(w,d):'rest'} ${manual?'manual':''}" title="${visibleDate(d)}" data-date="${d}"><strong>${i}</strong><span>${on?'T'+w.shift+(['1','2'].includes(String(w.shift))?' · '+rotationAt(w,d):''):'DESC.'}</span></button>`}html+='<div></div>'.repeat(mod(-(offset+n),7));$('personTitle').textContent=w.name+' · Turno '+w.shift+' · '+w.schedule;$('personStats').textContent=count+' días de trabajo · '+(n-count)+' días de descanso · Programación automática';$('weekgrid').innerHTML=html;$('weekgrid').querySelectorAll('[data-date]').forEach(b=>{b.disabled=!canEdit();b.onclick=()=>toggleDay(w,b.dataset.date)});}
 function setMonth(m){$('month').value=m;$('imonth').value=m;renderCal();renderIndividual()}function moveMonth(n){let d=date(month()+'-01');d.setMonth(d.getMonth()+n);setMonth(iso(d).slice(0,7))}$('person').onchange=renderIndividual;$('imonth').onchange=()=>setMonth($('imonth').value||today.slice(0,7));$('prev').onclick=$('gprev').onclick=()=>moveMonth(-1);$('next').onclick=$('gnext').onclick=()=>moveMonth(1);$('now').onclick=()=>setMonth(today.slice(0,7));setMonth(today.slice(0,7));
 if(local){
