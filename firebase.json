@@ -1,4 +1,4 @@
 {
-  "auth": {"providers": {"emailPassword": true}},
+  "auth": {"providers": {"anonymous": true}},
   "firestore": {"rules": "firestore.rules"}
 }
