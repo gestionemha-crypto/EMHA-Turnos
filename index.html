@@ -203,6 +203,10 @@ nav .active:hover, .home-content .primary:hover {
     line-height: 1.1;
   }
 }
+
+#individual .toolbar :is(input, select, button) {
+  font-family: inherit;
+}
 </style></head><body><header><div><div class="brand">MINERA EMHA</div><h1>Sistema de Turnos y Descansos <small></small></h1></div><small>Administración de dotación</small></header><aside id="session" class="panel"><span id="sessionStatus" role="status">Conectando con la programación compartida…</span></aside><main id="app" hidden><nav aria-label="Secciones de EMHA Turnos"><button data-tab="home" class="active">Inicio</button><button data-tab="cal">Calendario general</button><button data-tab="individual">Calendario individual</button><button data-tab="staff">Maestro de personal</button><button data-tab="config">Configuración y carga</button></nav>
 <section id="home" class="home-cover" aria-labelledby="home-title">
   <img class="home-photo" src="portada-faena.jpg" width="1536" height="1024" alt="" fetchpriority="high">
@@ -391,7 +395,7 @@ function exportCalendar(){
   const rgb=color=>color.match(/\d+/g).slice(0,3).map(n=>Number(n).toString(16).padStart(2,'0')).join('').toUpperCase();
   const style=(background,text,options={})=>({
     fill:{patternType:'solid',fgColor:{rgb:background}},
-    font:{name:'Calibri',sz:options.size||11,color:{rgb:text},bold:options.bold||false},
+    font:{name:'Segoe UI',sz:options.size||11,color:{rgb:text},bold:options.bold||false},
     alignment:{horizontal:options.align||'center',vertical:'center',wrapText:options.wrap||false}
   });
   const edge=rgb(getComputedStyle($('cal')).backgroundColor);
