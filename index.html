@@ -154,7 +154,7 @@ if(local){
   $('app').hidden=false;
   refresh();
 }else{
-  import('./firebase-sync.js').then(({connect})=>connect({
+  import('./firebase-sync.js?v=4396a5b').then(({connect})=>connect({
     initial:clean(initial),
     status:message=>{$('sessionStatus').textContent=message},
     signedOut:()=>{
