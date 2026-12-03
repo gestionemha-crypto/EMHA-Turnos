@@ -1,0 +1,60 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function role() {
+      return get(/databases/$(database)/documents/roles/$(request.auth.uid)).data.role;
+    }
+    function reader() {
+      return request.auth != null && role() in ['admin', 'operations', 'viewer'];
+    }
+    function editor() {
+      return request.auth != null && role() in ['admin', 'operations'];
+    }
+    function schedulePath() {
+      return /databases/$(database)/documents/scheduling/current;
+    }
+    function validState(data) {
+      return data.keys().hasOnly(['state', 'revision', 'uid', 'updatedAt', 'auditId'])
+        && data.uid == request.auth.uid && data.updatedAt == request.time
+        && data.revision is int && data.auditId is string
+        && data.state.keys().hasOnly(['workers', 'overrides', 'rotation', 'dayShift'])
+        && data.state.workers is list && data.state.overrides is map
+        && data.state.rotation is string && data.state.dayShift in ['1', '2'];
+    }
+    function hasAudit(data) {
+      let entry = getAfter(/databases/$(database)/documents/scheduleAudit/$(data.auditId)).data;
+      return entry.uid == data.uid && entry.revision == data.revision && entry.updatedAt == request.time;
+    }
+    match /roles/{uid} {
+      allow get: if request.auth != null && (request.auth.uid == uid || role() == 'admin');
+      allow list: if request.auth != null && role() == 'admin';
+      allow create, update: if request.auth != null && role() == 'admin'
+        && request.resource.data.keys().hasOnly(['role'])
+        && request.resource.data.role in ['admin', 'operations', 'viewer']
+        && (uid != request.auth.uid || request.resource.data.role == 'admin');
+      allow delete: if request.auth != null && role() == 'admin' && uid != request.auth.uid;
+    }
+    match /scheduling/current {
+      allow get: if reader();
+      allow create: if editor() && validState(request.resource.data)
+        && request.resource.data.revision == 1 && hasAudit(request.resource.data)
+        && (role() == 'admin' || (request.resource.data.state.rotation == '2026-11-29'
+          && request.resource.data.state.dayShift == '1'));
+      allow update: if editor() && validState(request.resource.data)
+        && request.resource.data.revision == resource.data.revision + 1 && hasAudit(request.resource.data)
+        && (role() == 'admin' || request.resource.data.state.diff(resource.data.state).affectedKeys().hasOnly(['workers', 'overrides']));
+    }
+    match /scheduleAudit/{id} {
+      allow read: if request.auth != null && role() == 'admin';
+      allow create: if editor()
+        && request.resource.data.keys().hasOnly(['revision', 'updatedAt', 'uid', 'auditId', 'action', 'changed', 'details'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.action is string && request.resource.data.changed is list && request.resource.data.details is map
+        && request.resource.data.auditId == id
+        && getAfter(schedulePath()).data.auditId == id
+        && getAfter(schedulePath()).data.revision == request.resource.data.revision
+        && getAfter(schedulePath()).data.updatedAt == request.time;
+    }
+  }
+}
