@@ -36,7 +36,79 @@
   margin: 8px 0 0;
   padding-inline-start: 26px;
 }
-</style></head><body><header><div><div class="brand">MINERA EMHA</div><h1>Sistema de Turnos y Descansos <small></small></h1></div><small>Administración de dotación</small></header><aside id="session" class="panel"><span id="sessionStatus" role="status">Conectando con la programación compartida…</span></aside><main id="app" hidden><nav><button data-tab="cal" class="active">Calendario general</button><button data-tab="individual">Calendario individual</button><button data-tab="staff">Maestro de personal</button><button data-tab="config">Configuración y carga</button></nav><section id="individual" class="panel hidden"><div class="toolbar"><label>Trabajador<select id="person"></select></label><button id="prev">‹ Mes anterior</button><label>Mes<input id="imonth" type="month"></label><button id="next">Mes siguiente ›</button><button id="now">Hoy</button></div><h2 id="personTitle"></h2><p id="personStats" class="note"></p><div id="weekgrid"></div><p class="note">Amarillo: A (día) · Azul: B (noche) · Verde: turno 3 · Violeta: turno 4 · Gris: descanso. A/B indica rotación administrativa semanal. Clic en un día para ajustar; clic nuevamente para restaurar el cálculo automático.</p></section><section id="cal" class="panel"><div class="toolbar"><label>Mes<input id="month" type="month"></label><label>Buscar trabajador<input id="search" placeholder="Nombre / apellido"></label><label>Filtrar turno<select id="shiftFilter"><option value="">Todos</option><option value="1">Turno 1</option><option value="2">Turno 2</option><option value="3">Turno 3</option><option value="4">Turno 4</option></select></label><button id="gprev">‹ Anterior</button><button id="gnext">Siguiente ›</button><button id="exportMonth">Exportar calendario Excel</button><button id="exportCSV">Exportar CSV</button></div><div class="toolbar"><label>Presencia en faena<input type="date" id="presence"></label><output id="presenceDate"></output></div><details class="presence-details"><summary>Personal en faena <span id="presenceCount"></span></summary><ul id="presenceList"></ul></details><div class="cards" id="metrics"></div><p class="note">Amarillo: A (día) · Azul: B (noche) · Gris: descanso · Borde naranja: ajuste manual. Haz clic en una celda del calendario para alternar trabajo/descanso. La rotación semanal día/noche es administrativa y no modifica los descansos.</p><div class="tablewrap"><table id="calendar"></table></div></section><section id="staff" class="panel hidden"><h2>Maestro de trabajadores</h2><form id="workerForm" class="toolbar"><label>Nombre completo<input id="fullName" placeholder="Nombre y apellidos"></label><label>Jornada<select id="schedule"><option value="24x6">24×6 (12 h)</option><option value="6x1">6×1 (lunes a sábado)</option><option value="5x2">5×2 (lunes a viernes)</option></select></label><label>Turno<select id="shift"><option value="1">1</option><option value="2">2</option><option value="3">Turno 3</option><option value="4">Turno 4</option></select></label><label>Inicio ciclo / referencia<input id="start" type="date"><output id="startDisplay"></output></label><button id="add" class="primary">Agregar trabajador</button><button type="button" id="cancelEdit" hidden>Cancelar</button></form><p class="note">Para 24×6, la fecha de referencia es el primer día de un bloque de 24 días de trabajo, seguido por 6 días de descanso. Ajusta la fecha individual para alinear el ciclo real. La baja conserva el registro y lo excluye del calendario.</p><div class="tablewrap"><table id="staffTable"></table></div></section><section id="config" class="panel hidden"><h2>Configuración, importación y respaldo</h2><p class="note">Importa una planilla Excel (.xlsx/.xls) o CSV. Se admiten columnas como Nombre, Apellido, Trabajador, Jornada, Turno, Fecha inicio, Estado; esta versión importa el maestro de personal, no calendarios históricos. Las celdas coloreadas no se interpretan como turno automáticamente: verifica el turno asignado en el maestro.</p><div class="toolbar"><label>Archivo de personal / calendario<input type="file" id="importFile" accept=".xlsx,.xls,.csv"></label><button id="importBtn" class="primary">Importar planilla</button><button id="template">Descargar plantilla Excel</button></div><pre id="importReport" style="white-space:pre-wrap;color:#ffad33"></pre><div class="toolbar rotation-toolbar"><label class="rotation-reference">Domingo de referencia<input type="date" id="rotation"><output id="rotationDisplay"></output></label><label>Turno de día en el domingo de referencia<select id="dayShift"><option value="1">Turno 1</option><option value="2">Turno 2</option></select></label><button id="saveConfig">Guardar configuración</button></div><p class="note">Los turnos 1 y 2 conservan su TAG; día y noche alternan administrativamente cada semana. El ciclo de descansos 24×6 se calcula independientemente de esta alternancia. Para personal 6×1 se considera descanso dominical; para 5×2, sábado y domingo, salvo ajustes manuales.</p><div class="toolbar"><button id="backup">Guardar respaldo JSON</button><label>Restaurar respaldo<input type="file" id="restore" accept=".json"></label><button id="reset" class="danger">Vaciar datos del sistema</button></div><p class="note">La programación se sincroniza entre equipos. Cualquier persona con el enlace puede verla y editarla. La importación/exportación Excel necesita conexión a Internet para cargar la biblioteca XLSX; CSV y JSON funcionan sin conexión.</p></section></main><div id="toast"></div><script>
+
+.home-cover {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  min-height: clamp(340px, 42vw, 520px);
+  border: 1px solid #364e69;
+  border-radius: 16px;
+  background: #142238;
+}
+.home-photo, .home-cover::after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+}
+.home-photo {
+  object-fit: cover;
+  object-position: 70% 54%;
+}
+.home-cover::after {
+  content: '';
+  background: linear-gradient(90deg, #0a1423 0%, #0a1423e8 26%, #0a142356 68%, transparent 100%);
+}
+.home-content {
+  max-width: 620px;
+  padding: clamp(24px, 6vw, 84px);
+}
+.home-content h2 {
+  margin: 0;
+  color: #fff;
+  font-size: clamp(36px, 5vw, 72px);
+  line-height: 1.03;
+  letter-spacing: -.045em;
+}
+.home-content p {
+  margin: 16px 0 26px;
+  max-width: 30ch;
+  color: #e5edf8;
+  font-size: 16px;
+  line-height: 1.55;
+}
+.home-content button {
+  min-height: 44px;
+}
+nav .active:hover, .home-content .primary:hover {
+  background: #ffad58;
+}
+@media (max-width: 580px) {
+  .home-cover {
+    align-items: end;
+    min-height: 430px;
+  }
+  .home-cover::after {
+    background: linear-gradient(0deg, #0a1423 0%, #0a1423e8 27%, #0a142350 67%, transparent 100%);
+  }
+  .home-photo {
+    object-position: 75% 47%;
+  }
+}
+</style></head><body><header><div><div class="brand">MINERA EMHA</div><h1>Sistema de Turnos y Descansos <small></small></h1></div><small>Administración de dotación</small></header><aside id="session" class="panel"><span id="sessionStatus" role="status">Conectando con la programación compartida…</span></aside><main id="app" hidden><nav aria-label="Secciones de EMHA Turnos"><button data-tab="home" class="active">Inicio</button><button data-tab="cal">Calendario general</button><button data-tab="individual">Calendario individual</button><button data-tab="staff">Maestro de personal</button><button data-tab="config">Configuración y carga</button></nav>
+<section id="home" class="home-cover" aria-labelledby="home-title">
+  <img class="home-photo" src="portada-faena.jpg" width="1536" height="1024" alt="" fetchpriority="high">
+  <div class="home-content">
+    <h2 id="home-title">Turnos y descansos</h2>
+    <p>Consulta la programación mensual y quién está en faena por fecha.</p>
+    <button type="button" class="primary" id="openCalendar">Abrir calendario general</button>
+  </div>
+</section>
+<section id="individual" class="panel hidden"><div class="toolbar"><label>Trabajador<select id="person"></select></label><button id="prev">‹ Mes anterior</button><label>Mes<input id="imonth" type="month"></label><button id="next">Mes siguiente ›</button><button id="now">Hoy</button></div><h2 id="personTitle"></h2><p id="personStats" class="note"></p><div id="weekgrid"></div><p class="note">Amarillo: A (día) · Azul: B (noche) · Verde: turno 3 · Violeta: turno 4 · Gris: descanso. A/B indica rotación administrativa semanal. Clic en un día para ajustar; clic nuevamente para restaurar el cálculo automático.</p></section><section id="cal" class="panel hidden"><div class="toolbar"><label>Mes<input id="month" type="month"></label><label>Buscar trabajador<input id="search" placeholder="Nombre / apellido"></label><label>Filtrar turno<select id="shiftFilter"><option value="">Todos</option><option value="1">Turno 1</option><option value="2">Turno 2</option><option value="3">Turno 3</option><option value="4">Turno 4</option></select></label><button id="gprev">‹ Anterior</button><button id="gnext">Siguiente ›</button><button id="exportMonth">Exportar calendario Excel</button><button id="exportCSV">Exportar CSV</button></div><div class="toolbar"><label>Presencia en faena<input type="date" id="presence"></label><output id="presenceDate"></output></div><details class="presence-details"><summary>Personal en faena <span id="presenceCount"></span></summary><ul id="presenceList"></ul></details><div class="cards" id="metrics"></div><p class="note">Amarillo: A (día) · Azul: B (noche) · Gris: descanso · Borde naranja: ajuste manual. Haz clic en una celda del calendario para alternar trabajo/descanso. La rotación semanal día/noche es administrativa y no modifica los descansos.</p><div class="tablewrap"><table id="calendar"></table></div></section><section id="staff" class="panel hidden"><h2>Maestro de trabajadores</h2><form id="workerForm" class="toolbar"><label>Nombre completo<input id="fullName" placeholder="Nombre y apellidos"></label><label>Jornada<select id="schedule"><option value="24x6">24×6 (12 h)</option><option value="6x1">6×1 (lunes a sábado)</option><option value="5x2">5×2 (lunes a viernes)</option></select></label><label>Turno<select id="shift"><option value="1">1</option><option value="2">2</option><option value="3">Turno 3</option><option value="4">Turno 4</option></select></label><label>Inicio ciclo / referencia<input id="start" type="date"><output id="startDisplay"></output></label><button id="add" class="primary">Agregar trabajador</button><button type="button" id="cancelEdit" hidden>Cancelar</button></form><p class="note">Para 24×6, la fecha de referencia es el primer día de un bloque de 24 días de trabajo, seguido por 6 días de descanso. Ajusta la fecha individual para alinear el ciclo real. La baja conserva el registro y lo excluye del calendario.</p><div class="tablewrap"><table id="staffTable"></table></div></section><section id="config" class="panel hidden"><h2>Configuración, importación y respaldo</h2><p class="note">Importa una planilla Excel (.xlsx/.xls) o CSV. Se admiten columnas como Nombre, Apellido, Trabajador, Jornada, Turno, Fecha inicio, Estado; esta versión importa el maestro de personal, no calendarios históricos. Las celdas coloreadas no se interpretan como turno automáticamente: verifica el turno asignado en el maestro.</p><div class="toolbar"><label>Archivo de personal / calendario<input type="file" id="importFile" accept=".xlsx,.xls,.csv"></label><button id="importBtn" class="primary">Importar planilla</button><button id="template">Descargar plantilla Excel</button></div><pre id="importReport" style="white-space:pre-wrap;color:#ffad33"></pre><div class="toolbar rotation-toolbar"><label class="rotation-reference">Domingo de referencia<input type="date" id="rotation"><output id="rotationDisplay"></output></label><label>Turno de día en el domingo de referencia<select id="dayShift"><option value="1">Turno 1</option><option value="2">Turno 2</option></select></label><button id="saveConfig">Guardar configuración</button></div><p class="note">Los turnos 1 y 2 conservan su TAG; día y noche alternan administrativamente cada semana. El ciclo de descansos 24×6 se calcula independientemente de esta alternancia. Para personal 6×1 se considera descanso dominical; para 5×2, sábado y domingo, salvo ajustes manuales.</p><div class="toolbar"><button id="backup">Guardar respaldo JSON</button><label>Restaurar respaldo<input type="file" id="restore" accept=".json"></label><button id="reset" class="danger">Vaciar datos del sistema</button></div><p class="note">La programación se sincroniza entre equipos. Cualquier persona con el enlace puede verla y editarla. La importación/exportación Excel necesita conexión a Internet para cargar la biblioteca XLSX; CSV y JSON funcionan sin conexión.</p></section></main><div id="toast"></div><script>
 (()=>{'use strict';const KEY='emha_turnos_v2';const $=id=>document.getElementById(id);const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;const date=s=>new Date(String(s).slice(0,10)+'T12:00:00');const diff=(a,b)=>Math.round((date(a)-date(b))/86400000);const mod=(n,m)=>((n%m)+m)%m;const today=iso(new Date());const initial={workers:[],overrides:{},rotation:'2026-11-29',dayShift:'1'};let db=clean(initial);
 const local=location.protocol==='file:';
 if(local){try{db=clean(JSON.parse(localStorage.getItem(KEY)||'{}'))}catch{}}
@@ -110,7 +182,11 @@ function renderPresence(){
   $('presenceCount').textContent='('+present.length+')';
   $('presenceList').innerHTML=present.map(w=>'<li>'+escape(w.name)+' · Turno '+escape(w.shift)+' · '+escape(label(w,d))+'</li>').join('')||'<li>Sin trabajadores programados</li>';
 }
-function showTab(tab){document.querySelectorAll('main section').forEach(x=>x.classList.toggle('hidden',x.id!==tab));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.tab===tab));if(tab==='staff')renderStaff();if(tab==='cal')renderCal();if(tab==='individual')renderIndividual()}document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));function renderCal(){let m=month(),n=days(),q=$('search').value.toLocaleLowerCase(),f=$('shiftFilter').value,ws=db.workers.filter(w=>active(w)&&w.name.toLocaleLowerCase().includes(q)&&(f===''||String(w.shift)===f));let html='<thead><tr><th class="sticky">Trabajador</th><th>Jornada</th><th>Turno</th>';for(let i=1;i<=n;i++){let d=`${m}-${String(i).padStart(2,'0')}`,day=date(d).getDay();html+=`<th class="${day===0||day===6?'weekend':''}" title="${visibleDate(d)}">${i}<br>${['Do','Lu','Ma','Mi','Ju','Vi','Sa'][day]}</th>`}html+='</tr></thead><tbody>';let total=0,rest=0;for(const w of ws){html+=`<tr><td class="sticky">${escape(w.name)}</td><td>${escape(w.schedule)}</td><td>${escape(w.shift==='0'?'—':w.shift)}</td>`;for(let i=1;i<=n;i++){let d=`${m}-${String(i).padStart(2,'0')}`,working=work(w,d),manual=Object.prototype.hasOwnProperty.call(db.overrides,w.id+'|'+d);working?total++:rest++;html+=`<td data-id="${escape(w.id)}" data-day="${d}" class="${working?'day t'+label(w,d):'rest'} ${manual?'manual':''}" title="${visibleDate(d)}: ${working?'Trabajo':'Descanso'} · Turno ${shiftAt(w,d)} · clic para cambiar" style="cursor:pointer;text-align:center">${working?label(w,d):'—'}</td>`}html+='</tr>'}html+='</tbody>';$('calendar').innerHTML=html;$('metrics').innerHTML=`<div class="metric"><strong>${ws.length}</strong>Trabajadores activos filtrados</div><div class="metric"><strong>${total}</strong>Jornadas de trabajo</div><div class="metric"><strong>${rest}</strong>Jornadas de descanso</div><div class="metric"><strong>${db.workers.filter(w=>!active(w)).length}</strong>Trabajadores dados de baja</div>`;$('calendar').querySelectorAll('td[data-day]').forEach(c=>c.onclick=()=>toggleDay(db.workers.find(w=>w.id===c.dataset.id),c.dataset.day));renderPresence()}
+function showTab(tab){document.querySelectorAll('main section').forEach(x=>x.classList.toggle('hidden',x.id!==tab));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.tab===tab));if(tab==='staff')renderStaff();if(tab==='cal')renderCal();if(tab==='individual')renderIndividual()}document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+$('openCalendar').onclick=()=>{
+  showTab('cal');
+  document.querySelector('[data-tab="cal"]').focus();
+};function renderCal(){let m=month(),n=days(),q=$('search').value.toLocaleLowerCase(),f=$('shiftFilter').value,ws=db.workers.filter(w=>active(w)&&w.name.toLocaleLowerCase().includes(q)&&(f===''||String(w.shift)===f));let html='<thead><tr><th class="sticky">Trabajador</th><th>Jornada</th><th>Turno</th>';for(let i=1;i<=n;i++){let d=`${m}-${String(i).padStart(2,'0')}`,day=date(d).getDay();html+=`<th class="${day===0||day===6?'weekend':''}" title="${visibleDate(d)}">${i}<br>${['Do','Lu','Ma','Mi','Ju','Vi','Sa'][day]}</th>`}html+='</tr></thead><tbody>';let total=0,rest=0;for(const w of ws){html+=`<tr><td class="sticky">${escape(w.name)}</td><td>${escape(w.schedule)}</td><td>${escape(w.shift==='0'?'—':w.shift)}</td>`;for(let i=1;i<=n;i++){let d=`${m}-${String(i).padStart(2,'0')}`,working=work(w,d),manual=Object.prototype.hasOwnProperty.call(db.overrides,w.id+'|'+d);working?total++:rest++;html+=`<td data-id="${escape(w.id)}" data-day="${d}" class="${working?'day t'+label(w,d):'rest'} ${manual?'manual':''}" title="${visibleDate(d)}: ${working?'Trabajo':'Descanso'} · Turno ${shiftAt(w,d)} · clic para cambiar" style="cursor:pointer;text-align:center">${working?label(w,d):'—'}</td>`}html+='</tr>'}html+='</tbody>';$('calendar').innerHTML=html;$('metrics').innerHTML=`<div class="metric"><strong>${ws.length}</strong>Trabajadores activos filtrados</div><div class="metric"><strong>${total}</strong>Jornadas de trabajo</div><div class="metric"><strong>${rest}</strong>Jornadas de descanso</div><div class="metric"><strong>${db.workers.filter(w=>!active(w)).length}</strong>Trabajadores dados de baja</div>`;$('calendar').querySelectorAll('td[data-day]').forEach(c=>c.onclick=()=>toggleDay(db.workers.find(w=>w.id===c.dataset.id),c.dataset.day));renderPresence()}
 let editing=null;
 function resetForm(){
   editing=null;
