@@ -465,7 +465,7 @@ function exportCalendar(){
     element:document.querySelector('#cal .schedule-legend .'+key)
   }));
   const titles=Array(25).fill(undefined);
-  legend.forEach(({element},i)=>{titles[i*5]=element.textContent});
+  legend.forEach(({key,element},i)=>{titles[i*5]=({'tA':'D · Día','tB':'N · Noche','rest':'R · Descanso'}[key]||element.textContent)});
   const header=['Trabajador','Cargo','Jornada','Turno',...dates.map((d,i)=>(i+1)+'\n'+weekdays[date(d).getDay()])];
   const sheet=XLSX.utils.aoa_to_sheet([
     ['EMHA Turnos · '+titleMonth],
@@ -527,6 +527,8 @@ function exportCalendar(){
     dates.forEach((d,i)=>{
       const key=work(worker,d)?'t'+label(worker,d):'rest';
       const mode=Object.hasOwn(db.overrides,worker.id+'|'+d)?'manual':'normal';
+      const marker=key==='tA'?'D':key==='tB'?'N':key==='rest'?'R':key==='t3'?'T3':'T4';
+      sheet[XLSX.utils.encode_cell({r:row,c:i+4})]={t:'s',v:marker};
       cell(row,i+4,dayStyles[key][mode]);
     });
   });
@@ -628,7 +630,7 @@ for (const input of [$('rotation'), $('presence'), $('start')]) {
 function renderIndividual(){
 const query=normalize($('personSearch').value);
 let sel=$('person'),old=sel.value,ws=db.workers.filter(w=>active(w)&&normalize(w.name).includes(query));sel.innerHTML=ws.map(w=>`<option value="${escape(w.id)}">${escape(w.name)}</option>`).join('');if(ws.some(w=>w.id===old))sel.value=old;let w=ws.find(w=>w.id===sel.value);if(!w){$('personTitle').textContent=query?'No se encontraron trabajadores.':'Importa el maestro de personal para comenzar';$('personStats').textContent='';$('weekgrid').innerHTML='';return}let m=month(),n=days(),offset=mod(date(m+'-01').getDay()+6,7),html=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].map(x=>`<div class="weekday">${x}</div>`).join('')+'<div></div>'.repeat(offset),count=0;for(let i=1;i<=n;i++){let d=m+'-'+String(i).padStart(2,'0'),on=work(w,d),k=w.id+'|'+d,manual=Object.prototype.hasOwnProperty.call(db.overrides,k);if(on)count++;html+=`<button class="tile ${on?'t'+label(w,d):'rest'} ${manual?'manual':''}" title="${visibleDate(d)}" data-date="${d}"><strong>${i}</strong><span>${on?(shiftDescription[label(w,d)]||'T'+w.shift):'DESC.'}</span></button>`}html+='<div></div>'.repeat(mod(-(offset+n),7));$('personTitle').textContent=w.name+' · '+shiftTitle(schemeAt(w,m+'-01').shift)+' · '+schemeAt(w,m+'-01').schedule;$('personStats').textContent=count+' días de trabajo · '+(n-count)+' días de descanso · Programación automática';$('weekgrid').innerHTML=html;$('weekgrid').querySelectorAll('[data-date]').forEach(b=>{b.disabled=!canEdit();b.onclick=()=>toggleDay(w,b.dataset.date)});}
-function setMonth(m){$('month').value=m;$('imonth').value=m;renderCal();renderIndividual()}function moveMonth(n){let d=date(month()+'-01');d.setMonth(d.getMonth()+n);setMonth(iso(d).slice(0,7))}$('personSearch').oninput=renderIndividual;$('person').onchange=renderIndividual;$('imonth').onchange=()=>setMonth($('imonth').value||today.slice(0,7));$('prev').onclick=$('gprev').onclick=()=>moveMonth(-1);$('next').onclick=$('gnext').onclick=()=>moveMonth(1);$('now').onclick=()=>setMonth(today.slice(0,7));setMonth(today.slice(0,7));
+function setMonth(m){$('month').value=m;$('imonth').value=m;renderCal();renderIndividual()}function moveMonth(n){let d=date(month()+'-01');d.setMonth(d.getMonth()+n);setMonth(iso(d).slice(0,7))}$('personSearch').oninput=renderIndividual;$('person').onchange=renderIndividual;$('imonth').onchange=()=>setMonth($('imonth').value||today.slice(0,7));$('prev').onclick=$('gprev').onclick=()=>moveMonth(-1);$('next').onclick=$('gnext').onclick=()=>moveMonth(1);$('now').onclick=()=>setMonth(today.slice(0,7));setMonth(today<'2027-01-01'?'2027-01':today.slice(0,7));
 if(local){
   $('sessionStatus').textContent='Modo local';
   $('app').hidden=false;
